@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>IPL Warga Vancouver Ext</title>
+  <meta name="description" content="Cek status, bayar IPL, dan unduh tanda terima warga Perumahan Vancouver Extension Blok J10–J18 (RT 03/05).">
+  <meta name="theme-color" content="#14532d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="IPL Vancouver">
+  <meta property="og:title" content="IPL Warga Vancouver Ext">
+  <meta property="og:description" content="Cek status & bayar IPL dari HP — Paguyuban Warga Vancouver Extension.">
+  <meta property="og:image" content="./icons/icon-512.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+
+  <!-- Sambungan awal ke server API & font (memangkas waktu jabat tangan TLS) -->
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- 1) Konfigurasi URL API · 2) tema · 3) PREFETCH data sebelum app.js selesai diunduh -->
+  <script src="./js/config.js"></script>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ipl_theme');
+        t = t ? t.replace(/"/g, '') : (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      } catch (e) { /* abaikan */ }
+    })();
+    (function () {
+      try {
+        var C = window.IPL_CONFIG || {};
+        if (!C.API_URL || /GANTI_DENGAN/.test(C.API_URL)) return;
+        var s = null;
+        try { s = JSON.parse(sessionStorage.getItem('ipl:v1:token') || 'null'); } catch (e) { s = null; }
+        var peng = !!(s && s.exp > Date.now());
+        window.__BOOT = fetch(C.API_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', cache: 'no-store', credentials: 'omit',
+          body: JSON.stringify({ action: peng ? 'admin.bootstrap' : 'app.bootstrap', payload: {}, token: peng ? s.token : '' })
+        }).then(function (r) { return r.json(); });
+        window.__BOOT.catch(function () { /* ditangani app.js */ });
+      } catch (e) { window.__BOOT = null; }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./css/icons.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"></noscript>
+
+  <script src="./js/vendor/qrcode.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <!-- Splash: hanya tampil pada kunjungan pertama (kunjungan ulang langsung dari cache) -->
+  <div id="splash" aria-hidden="true">
+    <div class="logo"><i class="bi bi-house-heart"></i></div>
+    <b style="font-family:var(--font-h);font-size:18px">IPL Warga Vancouver Ext</b>
+    <div class="bar"><i></i></div>
+    <small style="opacity:.8">Memuat data kas &amp; IPL…</small>
+  </div>
+
+  <header class="app-header">
+    <div class="hdr-row">
+      <div class="brand" onclick="go('dasbor')" role="link" tabindex="0" aria-label="Ke dasbor">
+        <span class="crest"><i class="bi bi-house-heart"></i></span>
+        <div style="min-width:0"><b id="hdrNama">IPL Warga Vancouver Ext</b><small id="hdrSub">Perumahan Vancouver Extension Blok J10–J18</small></div>
+      </div>
+      <div class="hdr-actions">
+        <label class="hdr-btn hdr-period hide-mobile" title="Periode"><i class="bi bi-calendar3"></i><select id="selPeriode" aria-label="Periode" onchange="setPeriode(this.value)"></select></label>
+        <button class="hdr-btn hidden" id="btnInstall" onclick="pasangAplikasi()" title="Pasang aplikasi di layar utama"><i class="bi bi-download"></i><span class="hide-mobile">Pasang</span></button>
+        <button class="hdr-btn" id="btnNotif" style="display:none" onclick="go('validasi')" title="Antrean validasi" aria-label="Antrean validasi"><i class="bi bi-bell"></i><span class="badge-dot" id="notifCnt" style="display:none">0</span></button>
+        <button class="hdr-btn" onclick="toggleTheme()" title="Mode terang / gelap" aria-label="Ganti tema"><i id="themeIco" class="bi bi-moon-stars"></i></button>
+        <button class="hdr-btn role" id="btnRole" onclick="aksiPengurus()"><i class="bi bi-lock"></i><span class="hide-mobile">Masuk Pengurus</span></button>
+      </div>
+    </div>
+    <nav class="top-nav hide-mobile" aria-label="Menu utama"><div class="inner" id="topNav"></div></nav>
+  </header>
+
+  <main id="main">
+    <section class="page" id="pg-dasbor"></section>
+    <section class="page" id="pg-status"></section>
+    <section class="page" id="pg-bayar"></section>
+    <section class="page" id="pg-keringanan"></section>
+    <section class="page" id="pg-validasi"></section>
+    <section class="page" id="pg-laporan"></section>
+    <section class="page" id="pg-kavling"></section>
+    <section class="page" id="pg-penagihan"></section>
+    <section class="page" id="pg-pengaturan"></section>
+    <section class="page" id="pg-menu"></section>
+    <section class="page" id="pg-dokumen"></section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="inner">
+      <div>
+        <b>Rekening Resmi Paguyuban</b>
+        <div><span id="ftBank">BCA</span> · <span id="ftAn"></span></div>
+        <div class="small" id="ftAlamat"></div>
+      </div>
+      <span class="online" id="onlineBadge"><span class="dot"></span><span id="onlineTxt">Menghubungkan…</span></span>
+    </div>
+    <div class="copy"><div class="inner"><span>© <span id="ftYear">2026</span> Paguyuban Warga Vancouver Extension · RT 03/05</span><span>Versi PRO</span></div></div>
+  </footer>
+
+  <!-- Navigasi bawah (HP) -->
+  <nav class="bnav" id="bnav" aria-label="Navigasi bawah">
+    <button data-p="dasbor" onclick="go('dasbor')"><i class="bi bi-grid-1x2"></i>Dasbor</button>
+    <button data-p="status" onclick="go('status')"><i class="bi bi-house-check"></i>Status</button>
+    <button data-p="bayar" class="fab" onclick="go('bayar')"><i class="bi bi-wallet2"></i>Bayar</button>
+    <button data-p="menu" onclick="aksiPengurus(true)"><i class="bi bi-person-badge"></i><span id="bnavPeng">Pengurus</span><span class="bd hidden" id="bnavCnt">0</span></button>
+  </nav>
+
+  <div id="modalRoot"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <input type="file" id="hiddenFile" class="hidden" accept="image/*,application/pdf">
+  <div id="printArea"></div>
+</body>
+</html>

@@ -1,0 +1,1 @@
+window.IPL_CONFIG = { API_URL: 'https://script.google.com/macros/s/AKfycbz8_bAFveWwr_o8AggFce8l9QgMVu0_a8Gc-vvmCZLg231FtYGf9dDIDA8Y5xIOW1Sj1Q/exec', URL_PUBLIK: 'https://ipl-vancouver0305.vercel.app' };
